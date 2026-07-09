@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json.schemastore.org/nest-cli",
+  "collection": "@nestjs/schematics",
+  "sourceRoot": "apps/control-plane/src",
+  "compilerOptions": {
+    "deleteOutDir": true,
+    "webpack": true,
+    "tsConfigPath": "apps/control-plane/tsconfig.app.json"
+  },
+  "projects": {
+    "control-plane": {
+      "type": "application",
+      "root": "apps/control-plane",
+      "entryFile": "main",
+      "sourceRoot": "apps/control-plane/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/control-plane/tsconfig.app.json"
+      }
+    }
+  }
+}

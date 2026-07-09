@@ -1,11 +1,22 @@
 # Miscellaneous
 *.class
-*.lock
 *.log
 *.pyc
 *.swp
 .buildlog/
 .history
+
+# Node/backend
+node_modules/
+backend/node_modules/
+backend/dist/
+backend/coverage/
+backend/.env
+backend/.env.*
+!backend/.env.example
+*.lock
+!package-lock.json
+!backend/package-lock.json
 
 
 
