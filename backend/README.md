@@ -20,7 +20,6 @@ Prerequisites:
 
 ```bash
 npm install
-cp .env.example .env
 npm run docker:up
 npm run prisma:generate
 npm run start:dev
@@ -30,7 +29,6 @@ On Windows PowerShell, use:
 
 ```powershell
 npm.cmd install
-Copy-Item .env.example .env
 npm.cmd run docker:up
 npm.cmd run prisma:generate
 npm.cmd run start:dev
@@ -68,6 +66,13 @@ Application containers should be added only when the deployment workflow is appr
 ```bash
 npm run docker:up
 npm run docker:down
+```
+
+The default Docker scripts use `.env.example` so they work on a fresh checkout.
+To use local overrides after copying `.env.example` to `.env`, run:
+
+```bash
+docker compose --env-file .env -f docker/docker-compose.yml up -d
 ```
 
 ## Important boundaries

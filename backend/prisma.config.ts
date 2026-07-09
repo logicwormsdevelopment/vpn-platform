@@ -18,7 +18,9 @@ function getDatabaseUrl(): string {
   }
 
   const envFile = readFirstExistingFile(['.env', '.env.example']);
-  const databaseUrl = envFile ? parseEnvValue(envFile, 'DATABASE_URL') : undefined;
+  const databaseUrl = envFile
+    ? parseEnvValue(envFile, 'DATABASE_URL')
+    : undefined;
 
   if (!databaseUrl) {
     throw new Error('DATABASE_URL is required for Prisma commands');

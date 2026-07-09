@@ -40,7 +40,11 @@ function validateRequired(
   }
 }
 
-function validateNumber(value: string | undefined, name: string, errors: string[]) {
+function validateNumber(
+  value: string | undefined,
+  name: string,
+  errors: string[]
+) {
   if (value === undefined) {
     return;
   }

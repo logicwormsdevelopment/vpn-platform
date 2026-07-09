@@ -37,7 +37,10 @@ async function bootstrap() {
   const apiPrefix = configService.getOrThrow<string>('app.apiPrefix');
   app.setGlobalPrefix(apiPrefix, { exclude: ['health'] });
 
-  const swaggerEnabled = configService.get<boolean>('app.swaggerEnabled', false);
+  const swaggerEnabled = configService.get<boolean>(
+    'app.swaggerEnabled',
+    false
+  );
   if (swaggerEnabled) {
     const swaggerConfig = new DocumentBuilder()
       .setTitle('VPN Control Plane API')

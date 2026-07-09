@@ -49,8 +49,8 @@ function normalizeErrorBody(body: unknown): ErrorResponseBody {
   }
 
   if (body && typeof body === 'object') {
-    return body as ErrorResponseBody;
+    return body;
   }
 
-  return {};
+  return body ?? {};
 }

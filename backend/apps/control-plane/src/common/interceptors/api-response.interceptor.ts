@@ -17,9 +17,10 @@ interface StandardApiResponse<T> {
 }
 
 @Injectable()
-export class ApiResponseInterceptor<T>
-  implements NestInterceptor<T, StandardApiResponse<T>>
-{
+export class ApiResponseInterceptor<T> implements NestInterceptor<
+  T,
+  StandardApiResponse<T>
+> {
   intercept(
     context: ExecutionContext,
     next: CallHandler<T>
