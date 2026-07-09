@@ -5,3 +5,443 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum IdentityKind {
+  ANONYMOUS
+  ACCOUNT
+  SERVICE
+}
+
+enum AccountProvider {
+  APPLE
+  GOOGLE
+  EMAIL
+  INTERNAL
+}
+
+enum DevicePlatform {
+  ANDROID
+  IOS
+  MACOS
+  WINDOWS
+  LINUX
+  WEB
+  UNKNOWN
+}
+
+enum ClientKind {
+  MOBILE
+  DESKTOP
+  WEB
+  SERVICE
+}
+
+enum DeviceStatus {
+  ACTIVE
+  SUSPENDED
+  REVOKED
+}
+
+enum BillingProvider {
+  APPLE_APP_STORE
+  GOOGLE_PLAY
+  STRIPE
+  MANUAL
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  GRACE_PERIOD
+  PAUSED
+  EXPIRED
+  CANCELED
+  REVOKED
+}
+
+enum EntitlementTier {
+  FREE
+  PREMIUM
+}
+
+enum EntitlementStatus {
+  ACTIVE
+  GRACE_PERIOD
+  EXPIRED
+  REVOKED
+}
+
+enum RegionStatus {
+  ACTIVE
+  DEGRADED
+  MAINTENANCE
+  RETIRED
+}
+
+enum ServerPoolStatus {
+  ACTIVE
+  DEGRADED
+  MAINTENANCE
+  RETIRED
+}
+
+enum ServerStatus {
+  PROVISIONING
+  ACTIVE
+  DRAINING
+  MAINTENANCE
+  RETIRED
+}
+
+enum ServerHealthStatus {
+  HEALTHY
+  DEGRADED
+  UNHEALTHY
+  UNKNOWN
+}
+
+enum WireGuardPeerStatus {
+  RESERVED
+  ACTIVE
+  REVOKED
+  EXPIRED
+}
+
+enum ConfigurationLeaseStatus {
+  ISSUED
+  ACTIVE
+  EXPIRED
+  REVOKED
+}
+
+enum ConnectionSessionStatus {
+  STARTING
+  CONNECTED
+  DISCONNECTED
+  FAILED
+}
+
+enum AuditEventType {
+  IDENTITY_CREATED
+  DEVICE_REGISTERED
+  DEVICE_REVOKED
+  SUBSCRIPTION_CHANGED
+  ENTITLEMENT_CHANGED
+  CONFIGURATION_ISSUED
+  CONFIGURATION_REVOKED
+  SERVER_STATUS_CHANGED
+  ADMIN_ACTION
+}
+
+enum AuditSeverity {
+  INFO
+  WARNING
+  ERROR
+  CRITICAL
+}
+
+model Identity {
+  id                 String           @id @default(uuid()) @db.Uuid
+  kind               IdentityKind     @default(ANONYMOUS)
+  accountProvider    AccountProvider?
+  accountSubjectHash String?          @unique
+  emailHash          String?          @unique
+  displayReference   String?
+  lastSeenAt         DateTime?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  deletedAt          DateTime?
+
+  devices             Device[]
+  subscriptions       Subscription[]
+  entitlements        Entitlement[]
+  wireGuardPeers      WireGuardPeer[]
+  configurationLeases ConfigurationLease[]
+  connectionSessions  ConnectionSession[]
+  auditEvents         AuditEvent[]         @relation("AuditActorIdentity")
+
+  @@index([kind])
+  @@index([accountProvider])
+  @@index([lastSeenAt])
+  @@index([deletedAt])
+}
+
+model Device {
+  id                 String         @id @default(uuid()) @db.Uuid
+  identityId         String?        @db.Uuid
+  platform           DevicePlatform
+  clientKind         ClientKind
+  status             DeviceStatus   @default(ACTIVE)
+  devicePublicIdHash String         @unique
+  appVersion         String?
+  osVersion          String?
+  lastSeenAt         DateTime?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  deletedAt          DateTime?
+
+  identity            Identity?            @relation(fields: [identityId], references: [id], onDelete: SetNull)
+  wireGuardPeers      WireGuardPeer[]
+  configurationLeases ConfigurationLease[]
+  connectionSessions  ConnectionSession[]
+  auditEvents         AuditEvent[]         @relation("AuditActorDevice")
+
+  @@index([identityId])
+  @@index([platform])
+  @@index([clientKind])
+  @@index([status])
+  @@index([lastSeenAt])
+  @@index([deletedAt])
+}
+
+model Subscription {
+  id                            String             @id @default(uuid()) @db.Uuid
+  identityId                    String             @db.Uuid
+  provider                      BillingProvider
+  status                        SubscriptionStatus @default(ACTIVE)
+  providerCustomerIdHash        String?
+  providerSubscriptionId        String?
+  providerOriginalTransactionId String?
+  currentPeriodStartsAt         DateTime?
+  currentPeriodEndsAt           DateTime?
+  canceledAt                    DateTime?
+  createdAt                     DateTime           @default(now())
+  updatedAt                     DateTime           @updatedAt
+  deletedAt                     DateTime?
+
+  identity     Identity      @relation(fields: [identityId], references: [id], onDelete: Restrict)
+  entitlements Entitlement[]
+
+  @@unique([provider, providerSubscriptionId])
+  @@unique([provider, providerOriginalTransactionId])
+  @@index([identityId])
+  @@index([provider])
+  @@index([status])
+  @@index([currentPeriodEndsAt])
+  @@index([deletedAt])
+}
+
+model Entitlement {
+  id             String            @id @default(uuid()) @db.Uuid
+  identityId     String            @db.Uuid
+  subscriptionId String?           @db.Uuid
+  tier           EntitlementTier
+  status         EntitlementStatus @default(ACTIVE)
+  startsAt       DateTime          @default(now())
+  expiresAt      DateTime?
+  revokedAt      DateTime?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  deletedAt      DateTime?
+
+  identity            Identity             @relation(fields: [identityId], references: [id], onDelete: Restrict)
+  subscription        Subscription?        @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  configurationLeases ConfigurationLease[]
+
+  @@index([identityId])
+  @@index([subscriptionId])
+  @@index([tier, status])
+  @@index([expiresAt])
+  @@index([deletedAt])
+}
+
+model Region {
+  id          String       @id @default(uuid()) @db.Uuid
+  code        String       @unique
+  name        String
+  countryCode String
+  status      RegionStatus @default(ACTIVE)
+  priority    Int          @default(100)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  deletedAt   DateTime?
+
+  serverPools ServerPool[]
+  servers     Server[]
+
+  @@index([countryCode])
+  @@index([status])
+  @@index([priority])
+  @@index([deletedAt])
+}
+
+model ServerPool {
+  id        String           @id @default(uuid()) @db.Uuid
+  regionId  String           @db.Uuid
+  tier      EntitlementTier
+  name      String
+  status    ServerPoolStatus @default(ACTIVE)
+  priority  Int              @default(100)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+  deletedAt DateTime?
+
+  region  Region   @relation(fields: [regionId], references: [id], onDelete: Restrict)
+  servers Server[]
+
+  @@unique([regionId, tier, name])
+  @@index([regionId])
+  @@index([tier, status])
+  @@index([priority])
+  @@index([deletedAt])
+}
+
+model Server {
+  id                 String       @id @default(uuid()) @db.Uuid
+  regionId           String       @db.Uuid
+  serverPoolId       String       @db.Uuid
+  hostname           String       @unique
+  publicEndpoint     String
+  wireGuardPublicKey String
+  status             ServerStatus @default(PROVISIONING)
+  capacityLimit      Int?
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+  deletedAt          DateTime?
+
+  region              Region               @relation(fields: [regionId], references: [id], onDelete: Restrict)
+  serverPool          ServerPool           @relation(fields: [serverPoolId], references: [id], onDelete: Restrict)
+  healthSamples       ServerHealth[]
+  wireGuardPeers      WireGuardPeer[]
+  configurationLeases ConfigurationLease[]
+  connectionSessions  ConnectionSession[]
+
+  @@index([regionId])
+  @@index([serverPoolId])
+  @@index([status])
+  @@index([deletedAt])
+}
+
+model ServerHealth {
+  id                 String             @id @default(uuid()) @db.Uuid
+  serverId           String             @db.Uuid
+  status             ServerHealthStatus @default(UNKNOWN)
+  observedAt         DateTime           @default(now())
+  latencyMs          Int?
+  activeSessionCount Int?
+  capacityScore      Int?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  server Server @relation(fields: [serverId], references: [id], onDelete: Cascade)
+
+  @@index([serverId, observedAt])
+  @@index([status])
+  @@index([observedAt])
+}
+
+model WireGuardPeer {
+  id              String              @id @default(uuid()) @db.Uuid
+  identityId      String?             @db.Uuid
+  deviceId        String?             @db.Uuid
+  serverId        String              @db.Uuid
+  publicKey       String              @unique
+  assignedAddress String
+  status          WireGuardPeerStatus @default(RESERVED)
+  reservedAt      DateTime            @default(now())
+  activatedAt     DateTime?
+  expiresAt       DateTime?
+  revokedAt       DateTime?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  deletedAt       DateTime?
+
+  identity            Identity?            @relation(fields: [identityId], references: [id], onDelete: SetNull)
+  device              Device?              @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+  server              Server               @relation(fields: [serverId], references: [id], onDelete: Restrict)
+  configurationLeases ConfigurationLease[]
+
+  @@unique([serverId, assignedAddress])
+  @@index([identityId])
+  @@index([deviceId])
+  @@index([serverId])
+  @@index([status])
+  @@index([expiresAt])
+  @@index([deletedAt])
+}
+
+model ConfigurationLease {
+  id                String                   @id @default(uuid()) @db.Uuid
+  identityId        String?                  @db.Uuid
+  deviceId          String?                  @db.Uuid
+  entitlementId     String?                  @db.Uuid
+  serverId          String                   @db.Uuid
+  wireGuardPeerId   String                   @db.Uuid
+  status            ConfigurationLeaseStatus @default(ISSUED)
+  configFingerprint String                   @unique
+  issuedAt          DateTime                 @default(now())
+  activatedAt       DateTime?
+  expiresAt         DateTime
+  revokedAt         DateTime?
+  revokeReason      String?
+  createdAt         DateTime                 @default(now())
+  updatedAt         DateTime                 @updatedAt
+  deletedAt         DateTime?
+
+  identity           Identity?           @relation(fields: [identityId], references: [id], onDelete: SetNull)
+  device             Device?             @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+  entitlement        Entitlement?        @relation(fields: [entitlementId], references: [id], onDelete: SetNull)
+  server             Server              @relation(fields: [serverId], references: [id], onDelete: Restrict)
+  wireGuardPeer      WireGuardPeer       @relation(fields: [wireGuardPeerId], references: [id], onDelete: Restrict)
+  connectionSessions ConnectionSession[]
+
+  @@index([identityId])
+  @@index([deviceId])
+  @@index([entitlementId])
+  @@index([serverId])
+  @@index([wireGuardPeerId])
+  @@index([status, expiresAt])
+  @@index([issuedAt])
+  @@index([deletedAt])
+}
+
+model ConnectionSession {
+  id                   String                  @id @default(uuid()) @db.Uuid
+  identityId           String?                 @db.Uuid
+  deviceId             String?                 @db.Uuid
+  serverId             String                  @db.Uuid
+  configurationLeaseId String?                 @db.Uuid
+  status               ConnectionSessionStatus @default(STARTING)
+  startedAt            DateTime                @default(now())
+  connectedAt          DateTime?
+  endedAt              DateTime?
+  failureCode          String?
+  createdAt            DateTime                @default(now())
+  updatedAt            DateTime                @updatedAt
+
+  identity           Identity?           @relation(fields: [identityId], references: [id], onDelete: SetNull)
+  device             Device?             @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+  server             Server              @relation(fields: [serverId], references: [id], onDelete: Restrict)
+  configurationLease ConfigurationLease? @relation(fields: [configurationLeaseId], references: [id], onDelete: SetNull)
+
+  @@index([identityId])
+  @@index([deviceId])
+  @@index([serverId])
+  @@index([configurationLeaseId])
+  @@index([status])
+  @@index([startedAt])
+  @@index([endedAt])
+}
+
+model AuditEvent {
+  id              String         @id @default(uuid()) @db.Uuid
+  actorIdentityId String?        @db.Uuid
+  actorDeviceId   String?        @db.Uuid
+  eventType       AuditEventType
+  severity        AuditSeverity  @default(INFO)
+  targetType      String?
+  targetId        String?
+  metadata        Json?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  actorIdentity Identity? @relation("AuditActorIdentity", fields: [actorIdentityId], references: [id], onDelete: SetNull)
+  actorDevice   Device?   @relation("AuditActorDevice", fields: [actorDeviceId], references: [id], onDelete: SetNull)
+
+  @@index([actorIdentityId])
+  @@index([actorDeviceId])
+  @@index([eventType])
+  @@index([severity])
+  @@index([targetType, targetId])
+  @@index([createdAt])
+}
