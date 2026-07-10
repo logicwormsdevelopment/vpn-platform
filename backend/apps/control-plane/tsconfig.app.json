@@ -3,7 +3,7 @@
   "compilerOptions": {
     "declaration": false,
     "rootDir": "./src",
-    "outDir": "../../../dist/apps/control-plane"
+    "outDir": "../../dist/apps/control-plane"
   },
   "include": ["src/**/*.ts"],
   "exclude": ["node_modules", "dist", "test", "**/*spec.ts"]

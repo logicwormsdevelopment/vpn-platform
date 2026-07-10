@@ -49,6 +49,25 @@ http://localhost:3000/docs
 Swagger is enabled by default outside production through `SWAGGER_ENABLED=true`.
 Set `SWAGGER_ENABLED=false` or `NODE_ENV=production` to disable it.
 
+## Anonymous device registration
+
+Register a device before VPN configuration issuance:
+
+```bash
+curl -X POST http://localhost:3000/api/v1/devices/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "platform": "ANDROID",
+    "appVersion": "1.0.0",
+    "installId": "0194f7f6-1f7d-7357-99b7-4aaf30adfc61"
+  }'
+```
+
+The endpoint returns an anonymous `identityId`, `deviceId`,
+`devicePublicId`, `deviceStatus`, and `identityStatus`. It does not require or
+collect email, password, phone number, advertising ID, location, installed apps,
+or traffic data.
+
 ## Verification
 
 ```bash

@@ -10,6 +10,12 @@ process.env.DATABASE_URL ??= envValues.DATABASE_URL;
 process.env.REDIS_HOST ??= envValues.REDIS_HOST;
 process.env.REDIS_PORT ??= envValues.REDIS_PORT;
 process.env.LOG_LEVEL ??= 'silent';
+process.env.DEVICE_REGISTRATION_HMAC_SECRET ??=
+  envValues.DEVICE_REGISTRATION_HMAC_SECRET;
+process.env.DEVICE_REGISTRATION_RATE_LIMIT_WINDOW_MS ??=
+  envValues.DEVICE_REGISTRATION_RATE_LIMIT_WINDOW_MS;
+process.env.DEVICE_REGISTRATION_RATE_LIMIT_MAX ??=
+  envValues.DEVICE_REGISTRATION_RATE_LIMIT_MAX;
 
 function readEnvFile(fileName: string): Record<string, string> {
   const filePath = join(process.cwd(), fileName);

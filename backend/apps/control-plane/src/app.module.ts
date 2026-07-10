@@ -20,6 +20,7 @@ import { SubscriptionsModule } from './subscriptions';
 @Module({
   imports: [
     ConfigModule.forRoot({
+      envFilePath: ['.env', '.env.example'],
       isGlobal: true,
       load: [appConfig],
       validate: configurationSchema

@@ -7,6 +7,13 @@ export const appConfig = registerAs('app', () => ({
   corsOrigins: parseCsv(process.env.CORS_ORIGINS),
   databaseUrl: process.env.DATABASE_URL,
   logLevel: process.env.LOG_LEVEL,
+  deviceRegistration: {
+    hmacSecret: process.env.DEVICE_REGISTRATION_HMAC_SECRET,
+    rateLimitWindowMs: Number(
+      process.env.DEVICE_REGISTRATION_RATE_LIMIT_WINDOW_MS
+    ),
+    rateLimitMax: Number(process.env.DEVICE_REGISTRATION_RATE_LIMIT_MAX)
+  },
   swaggerEnabled:
     parseBoolean(process.env.SWAGGER_ENABLED) ??
     process.env.NODE_ENV !== 'production',
